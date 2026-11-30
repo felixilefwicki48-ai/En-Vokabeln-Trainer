@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Trainer – Klasse 5</title>
+<style>
+  :root{
+    --bg:#f6f3ec; --card:#fff; --ink:#1f2a37; --muted:#6b7280; --line:#e5e1d8;
+    --accent:#2f5d9e; --ok:#1f8a4c; --okbg:#e6f4ec; --warn:#b26a00; --warnbg:#fdf1dc;
+    --bad:#c0392b; --badbg:#fbe7e4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:var(--accent);color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:1.15rem}
+  header p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+  nav{display:flex;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 6px;font-size:.9rem;cursor:pointer;color:var(--ink)}
+  nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{max-width:680px;margin:0 auto;padding:14px 12px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .muted{color:var(--muted);font-size:.88rem}
+  .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+  .progress div{height:100%;background:var(--accent);transition:width .3s}
+  .de{font-size:1.25rem;font-weight:600;margin:6px 0 14px}
+  textarea{width:100%;font-size:1.1rem;padding:12px;border:2px solid var(--line);border-radius:10px;resize:none;font-family:inherit}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  .btn{display:inline-block;border:none;border-radius:10px;padding:12px 18px;font-size:1rem;cursor:pointer;background:var(--accent);color:#fff;font-weight:600}
+  .btn.sec{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+  .btn.small{padding:7px 12px;font-size:.85rem;font-weight:500}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .fb{border-radius:10px;padding:12px;margin-top:12px}
+  .fb.ok{background:var(--okbg)} .fb.spelling,.fb.almost{background:var(--warnbg)} .fb.wrong{background:var(--badbg)}
+  .fb h3{margin:0 0 6px;font-size:1rem}
+  .tok{padding:1px 3px;border-radius:4px}
+  .t-ok{color:var(--ok)} .t-sp{background:#fde2b3;color:#7a4a00} .t-miss{background:#f6c6c0;color:#8e2015;font-weight:600}
+  .t-extra{text-decoration:line-through;color:var(--bad)}
+  .sol{font-size:1.1rem;font-weight:600;margin:4px 0}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:1.4rem}
+  .item{border-top:1px solid var(--line);padding:9px 0}
+  .item:first-child{border-top:none}
+  .item .en{font-weight:600}
+  .badge{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;margin-right:4px;font-weight:600}
+  .b-ok{background:var(--okbg);color:var(--ok)} .b-sp{background:var(--warnbg);color:var(--warn)}
+  .b-bad{background:var(--badbg);color:var(--bad)} .b-new{background:#eef1f6;color:var(--muted)}
+  h2{font-size:1.05rem;margin:4px 0 10px}
+  label.opt{display:flex;gap:8px;align-items:center;font-size:.92rem;margin:6px 0}
+  .result-list .item{font-size:.92rem}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>English Trainer · Klasse 5</h1>
+  <p>Übersetze die deutschen Sätze ins Englische</p>
+</header>
+<nav>
+  <button id="nav-train" class="active">Üben</button>
+  <button id="nav-stats">Statistik</button>
+  <button id="nav-list">Alle Sätze</button>
+</nav>
+<main>
+  <section id="view-train"></section>
+  <section id="view-stats" class="hidden"></section>
+  <section id="view-list" class="hidden"></section>
+</main>
+
+<script>
+/* ---------- Lerninhalte: [Deutsch, Englisch, Alternativen, Typ] ---------- */
+/* Typ: "s" = Satz, "w" = Wort / Wendung */
+const DATA = [
+ ["Lass mich dir Brighton zeigen.","Let me show you Brighton."],
+ ["Besuch mich. (Komm und besuch mich.)","Come and see me."],
+ ["Die Katze ist vor dem Hund.","The cat is in front of the dog."],
+ ["Der Hund ist hinter der Katze.","The dog is behind the cat."],
+ ["Jack ist ein echt netter Typ.","Jack is a really nice guy."],
+ ["Hey, Leute! Wartet auf mich.","Hey, you guys! Wait for me."],
+ ["auf dem Foto","in the photo",null,"w"],
+ ["jung ↔ alt","young – old",null,"w"],
+ ["Das bin ich, und das bist du.","This is me, and that's you."],
+ ["Unser Mathelehrer ist echt nett.","Our maths teacher is really nice.",["Our math teacher is really nice."]],
+ ["Komm und setz dich neben mich.","Come and sit next to me."],
+ ["Bis später.","See you later."],
+ ["das Kompliment","compliment",null,"w"],
+ ["die Toilette","toilet",null,"w"],
+ ["der Schrank","cupboard",null,"w"],
+ ["die Wand","wall",null,"w"],
+ ["die Badewanne","bath",null,"w"],
+ ["das Waschbecken","sink",null,"w"],
+ ["Was sind die fehlenden Wörter?","What are the missing words?"],
+ ["Diese Wörter sind in der falschen Reihenfolge.","These words are in the wrong order."],
+ ["Ich zeichne gern.","I like drawing."],
+ ["schreiben","write",null,"w"],
+ ["Sieh dir das Bild auf Seite 28 an.","Look at the picture on page 28."],
+ ["Schlag das Wort im Wörterbuch nach.","Look up the word in the dictionary."],
+ ["Überprüfe die Sätze deines Partners.","Check your partner's sentences."],
+ ["Kannst du nach oben gehen und mein Buch holen?","Can you go upstairs and get my book?"],
+ ["In meinem Garten sind zwei Katzen.","There are two cats in my garden."],
+ ["Gibt es (irgendwelche) Katzen in deinem Garten?","Are there any cats in your garden?"],
+ ["Nein, in meinem Garten gibt es keine Katzen.","No, there aren't any cats in my garden."],
+ ["Lesen macht Spaß.","Reading is fun."],
+ ["Ich habe Spaß, wenn ich Filme schaue.","I have fun when I watch films.",["I have fun when I watch movies."]],
+ ["Seid bitte leise, 7L.","Be quiet, please, 7L."],
+ ["Ihre gesamte Kleidung ist rot.","All her clothes are red."],
+ ["Kannst du mir bitte helfen?","Can you help me, please?"],
+ ["Können wir fernsehen, wenn du nach Hause kommst?","Can we watch TV when you come home?"],
+ ["wenn / falls du mich siehst","if you see me",null,"w"],
+ ["wenn / sobald du mich siehst","when you see me",null,"w"],
+ ["Wir lernen Englisch bei Mr Black.","We learn English with Mr Black."],
+ ["Ich kann mit dir über meine Familie sprechen.","I can talk to you about my family."],
+ ["Hör zu. Dann schreib die Wörter.","Listen. Then write the words."],
+ ["Wenn du deinen Namen hörst, sag ja.","When you hear your name, say yes."],
+ ["Antwort ↔ Frage","answer – question",null,"w"],
+ ["Mein Lieblingsbuch heißt „The monster“.","My favourite book is called The monster."],
+ ["Kann ich bitte dein Handy benutzen?","Can I use your phone, please?"],
+ ["Bist du ein Junge oder ein Mädchen?","Are you a boy or a girl?"],
+ ["vor der Schule (vor Schulbeginn)","before school",null,"w"],
+ ["Auf dem Baum sind zwei Vögel, und auf dem Gras ist ein Hund.","There are two birds on the tree and there's a dog on the grass."],
+ ["Das ist eine schöne Katze. Was ist ihr Name?","That's a nice cat. What is its name?"],
+ ["der Buchstabe; der Brief","letter",null,"w"],
+ ["Kannst du es bitte auf Englisch sagen?","Can you say it in English, please?"],
+ ["Können wir uns treffen? Hast du Zeit?","Can we meet? Are you free?"],
+ ["Komm zu mir (nach Hause).","Come to my place."],
+ ["Kannst du das bitte noch einmal sagen?","Can you say that again, please?"],
+ ["Kannst du bitte Englisch sprechen? Ich verstehe kein Französisch.","Can you speak English, please? I don't understand French."],
+ ["die Tante (die Schwester deines Vaters oder deiner Mutter)","aunt",null,"w"],
+ ["der Onkel (der Bruder deines Vaters oder deiner Mutter)","uncle",null,"w"],
+ ["Hier sind ein paar Sandwiches für dich. Und hier ist auch etwas Cola.","Here are some sandwiches for you. And here's some cola too."],
+ ["Sie sind cool, wie wir.","They're cool, like us."],
+ ["Die Hunde sind im Garten. Wo sind die anderen Tiere?","The dogs are in the garden. Where are the other animals?"],
+ ["Warum bist du in Brighton?","Why are you in Brighton?"],
+ ["die Stunde","hour",null,"w"],
+ ["Es ist nicht oben – es ist unten.","It isn't upstairs – it's downstairs."],
+ ["Jon, komm bitte her.","Jon, come here please."],
+ ["wer? – wo? / wohin?","who? – where?",null,"w"],
+ ["Bist du in Alices Klasse? – Ja, bin ich.","Are you in Alice's class? – Yes, I am."],
+ ["in der Schule","at school",null,"w"],
+ ["Die Katzen sind nicht blau – sie sind schwarz.","The cats aren't blue – they're black."],
+ ["Hört bitte zu.","Listen, please."],
+ ["Hör mir zu.","Listen to me."],
+ ["Hört euch den Song an.","Listen to the song."],
+ ["Zane ist zu Hause.","Zane is at home."],
+ ["Lass uns nach Hause gehen.","Let's go home."],
+ ["Jeder weiß, dass London in England liegt.","Everyone knows that London is in England."],
+ ["Es ist in der Schulstraße 8.","It's at 8 School Street."],
+ ["Der Fisch … er ist groß.","The fish … it's big."],
+ ["Die Katze … sie ist alt.","The cat … it's old."],
+ ["Das Kaninchen … es ist großartig.","The rabbit … it's great."],
+ ["viele Bücher","a lot of books",["lots of books"],"w"],
+ ["die Türklingel","doorbell",null,"w"],
+ ["die Glocke","bell",null,"w"],
+ ["Jake und Papa sind zu Hause.","Jake and Dad are at home."],
+ ["Mein Papa heißt Tim.","My dad is called Tim."],
+ ["Meine Mama ist 44 Jahre alt.","My mum is 44 years old."],
+ ["Hallo, Zane. Komm herein.","Hello, Zane. Come in."],
+ ["Also, du heißt Lily, richtig?","So, your name is Lily, right?"],
+ ["Möwen sind cool, also mag ich Scout.","Seagulls are cool, so I like Scout."],
+ ["Ich mag Hunde und Katzen, aber ich mag keine Ratten und Schlangen.","I like dogs and cats but I don't like rats and snakes."],
+ ["Ich laufe und singe gern. Und du?","I like running and singing. What about you?"],
+ ["Ich laufe nicht gern, aber ich schwimme und tanze gern.","I don't like running, but I like swimming and dancing."],
+ ["Was sind deine Hobbys?","What are your hobbies?"],
+ ["Ich mag Hunde. Und du?","I like dogs. What about you?"],
+ ["Wenn du mehr Hilfe brauchst, geh zu Seite 147.","If you need more help, go to p. 147.",["If you need more help, go to page 147."]],
+ ["Ich gehe zur Schule.","I go to school."],
+ ["Kannst du Französisch sprechen?","Can you speak French?"],
+ ["Lass uns heute einen Film schauen.","Let's watch a film today.",["Let's watch a movie today."]],
+ ["Luca ist zehn, aber Jack ist vierzehn.","Luca is ten, but Jack is fourteen."],
+ ["Ich habe sonntags keine Schule.","I don't have school on Sundays."],
+ ["Ich mag Scout. Sie ist so cool.","I like Scout. She's so cool."],
+ ["Sonntags ist keine Schule.","There's no school on Sundays."],
+ ["Wir sind hier. Kannst du uns sehen?","We're here. Can you see us?"],
+ ["die Krawatte","tie",null,"w"],
+ ["der Blazer","blazer",null,"w"],
+ ["Zane ist mit Sunita und Alice zusammen.","Zane is with Sunita and Alice."],
+ ["Brighton ist toll!","Brighton is great!"],
+ ["kalt ↔ heiß","cold – hot",null,"w"],
+ ["Schön, dich kennenzulernen.","Nice to meet you."],
+ ["Kommst du aus England?","Are you from England?"],
+ ["Wie geht es dir? – Mir geht es gut, danke.","How are you? – I'm fine, thanks."],
+ ["Ich komme auch aus Brighton.","I'm from Brighton too."],
+ ["Mir gefällt das Bild.","I like the picture."],
+ ["Ich finde Scout nett.","I think Scout is nice."]
+].map((d,i)=>({id:i, de:d[0], en:d[1], alts:[d[1]].concat(d[2]||[]), type:d[3]||"s"}));
+
+/* ---------- Speicher ---------- */
+const KEY="englishTrainer5_v1";
+let store={items:{}, rounds:0, includeWords:true, mode:"all"};
+try{const raw=localStorage.getItem(KEY); if(raw) store=Object.assign(store,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function rec(id){return store.items[id]||(store.items[id]={hist:[],spellWords:{}});}
+
+/* ---------- Vergleich ---------- */
+/* Groß-/Kleinschreibung und Satzzeichen zählen. Kurzformen (don't = do not) sind gleichwertig. */
+const CONTR={"don't":"do not","doesn't":"does not","isn't":"is not","aren't":"are not","can't":"cannot",
+ "i'm":"i am","it's":"it is","that's":"that is","there's":"there is","here's":"here is","she's":"she is","he's":"he is",
+ "we're":"we are","they're":"they are","you're":"you are","let's":"let us","what's":"what is","where's":"where is","who's":"who is"};
+const isPunct=t=>/^[.,!?;:–]$/.test(t);
+function tokens(s){
+  s=s.replace(/[’‘`´]/g,"'").replace(/[„“”"«»]/g,"").replace(/\.\.\./g,"…")
+     .replace(/\bMr\./g,"Mr").replace(/\bMrs\./g,"Mrs").replace(/\b([Cc])an not\b/g,"$1annot");
+  s=s.replace(/\b[A-Za-z]+'[A-Za-z]+\b/g,m=>{
+    const r=CONTR[m.toLowerCase()]; if(!r) return m;
+    return m[0]!==m[0].toLowerCase()? r[0].toUpperCase()+r.slice(1) : r;
+  });
+  return (s.match(/[A-Za-zÄÖÜäöüß0-9]+(?:'[A-Za-z]+)?|[.,!?;:–—\-…]/g)||[]).map(t=>/^[–—\-…]$/.test(t)?"–":t);
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));}prev=cur;}
+  return prev[n];
+}
+function similar(a,b){ // Rechtschreibfehler (ohne Groß-/Kleinschreibung betrachtet)
+  a=a.toLowerCase(); b=b.toLowerCase();
+  const d=lev(a,b), L=Math.max(a.length,b.length);
+  if(L<=2) return false; if(L<=4) return d<=1; if(L<=8) return d<=2; return d<=3;
+}
+function subCost(e,u){
+  const pe=isPunct(e), pu=isPunct(u);
+  if(e===u) return [0,"eq"];
+  if(pe&&pu) return [0.3,"punct"];
+  if(pe||pu) return [5,"x"];
+  if(e.toLowerCase()===u.toLowerCase()) return [0.3,"case"];
+  if(similar(e,u)) return [0.4,"sp"];
+  return [1.1,"sub"];
+}
+function align(exp,usr){
+  const m=exp.length,n=usr.length,D=[],B=[];
+  for(let i=0;i<=m;i++){D[i]=[];B[i]=[];for(let j=0;j<=n;j++){
+    if(i===0&&j===0){D[i][j]=0;continue;}
+    let best=Infinity,op=null;
+    if(i>0&&j>0){const [c,o]=subCost(exp[i-1],usr[j-1]); if(D[i-1][j-1]+c<best){best=D[i-1][j-1]+c;op=o;}}
+    if(i>0){const c=isPunct(exp[i-1])?0.5:1; if(D[i-1][j]+c<best){best=D[i-1][j]+c;op="del";}}
+    if(j>0){const c=isPunct(usr[j-1])?0.5:1; if(D[i][j-1]+c<best){best=D[i][j-1]+c;op="ins";}}
+    D[i][j]=best;B[i][j]=op;}}
+  const ops=[];let i=m,j=n;
+  while(i>0||j>0){const op=B[i][j];
+    if(op==="del"){ops.push({op,e:exp[i-1]});i--;}
+    else if(op==="ins"){ops.push({op,u:usr[j-1]});j--;}
+    else {ops.push({op,e:exp[i-1],u:usr[j-1]});i--;j--;}}
+  return ops.reverse().map(o=>{ // fehlende/zusätzliche Satzzeichen als Zeichensetzungsfehler
+    if((o.op==="del"&&isPunct(o.e))||(o.op==="ins"&&isPunct(o.u))) o.kind="punct"; return o;});
+}
+function grade(item,input){
+  const u=tokens(input);
+  let best=null;
+  for(const alt of item.alts){
+    const e=tokens(alt);
+    if(item.type==="w"&&u.length&&e.length&&u[0].toLowerCase()===e[0].toLowerCase()) u[0]=e[0]; // Einzelwörter: Großbuchstabe am Anfang egal
+    const ops=align(e,u);
+    const minor=ops.filter(o=>["case","sp","punct"].includes(o.op)||o.kind==="punct").length;
+    const wrong=ops.filter(o=>(o.op==="sub"||o.op==="x"||o.op==="del"||o.op==="ins")&&o.kind!=="punct").length;
+    const score=wrong*10+minor;
+    if(!best||score<best.score) best={alt,ops,minor,wrong,score};
+  }
+  best.status = best.wrong ? "wrong" : (best.minor ? "spelling" : "ok");
+  return best;
+}
+const POINTS={ok:1,spelling:0.5,wrong:0};
+/* alte Einträge („almost“) aus früherer Version umwandeln */
+for(const k in store.items){store.items[k].hist=store.items[k].hist.map(x=>x==="almost"?"wrong":x);}
+
+/* ---------- Auswahl von 10 Sätzen ---------- */
+function pool(){return DATA.filter(d=>store.mode==="all"||(store.mode==="s"?d.type==="s":d.type==="w"));}
+function weight(d){
+  const h=rec(d.id).hist; if(!h.length) return 3;
+  const last=h.slice(-3); const avg=last.reduce((s,x)=>s+POINTS[x],0)/last.length;
+  return 0.4+(1-avg)*5;
+}
+function pickRound(){
+  let p=pool().slice(), out=[];
+  while(out.length<10&&p.length){
+    const ws=p.map(weight), tot=ws.reduce((a,b)=>a+b,0); let r=Math.random()*tot, k=0;
+    while(r>ws[k]){r-=ws[k];k++;} out.push(p[Math.min(k,p.length-1)]); p.splice(Math.min(k,p.length-1),1);
+  }
+  return out;
+}
+
+/* ---------- Status eines Satzes ---------- */
+function itemStatus(id){
+  const h=rec(id).hist; if(!h.length) return "new";
+  const last2=h.slice(-2);
+  if(last2.length===2&&last2.every(x=>x==="ok")) return "safe";
+  const last=h[h.length-1];
+  if(last==="ok") return "ok1";
+  if(last==="spelling") return "spell";
+  return "vocab";
+}
+const LABEL={new:["neu","b-new"],safe:["sicher","b-ok"],ok1:["1× richtig","b-ok"],spell:["Rechtschreibung","b-sp"],vocab:["Vokabeln","b-bad"]};
+
+/* ---------- Oberfläche ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let round=null;
+
+function show(v){
+  ["train","stats","list"].forEach(x=>{$("#view-"+x).classList.toggle("hidden",x!==v);$("#nav-"+x).classList.toggle("active",x===v);});
+  if(v==="stats") renderStats(); if(v==="list") renderList(); if(v==="train"&&!round) renderStart();
+}
+$("#nav-train").onclick=()=>show("train");
+$("#nav-stats").onclick=()=>show("stats");
+$("#nav-list").onclick=()=>show("list");
+
+function renderStart(){
+  const n=pool().length, safe=DATA.filter(d=>itemStatus(d.id)==="safe").length;
+  $("#view-train").innerHTML=`
+  <div class="card">
+    <h2>Neue Runde mit 10 Sätzen</h2>
+    <p class="muted">Du siehst einen deutschen Satz und schreibst die englische Übersetzung. Achte auf Groß-/Kleinschreibung und Satzzeichen – sie zählen mit. Kurzformen wie <i>don't</i> / <i>do not</i> sind beide richtig. Sätze, die du noch nicht sicher kannst, kommen öfter dran.</p>
+    <label class="opt"><input type="radio" name="mode" value="all" ${store.mode==="all"?"checked":""}> Sätze und Wörter (${DATA.length})</label>
+    <label class="opt"><input type="radio" name="mode" value="s" ${store.mode==="s"?"checked":""}> nur Sätze (${DATA.filter(d=>d.type==="s").length})</label>
+    <label class="opt"><input type="radio" name="mode" value="w" ${store.mode==="w"?"checked":""}> nur Wörter & Wendungen (${DATA.filter(d=>d.type==="w").length})</label>
+    <p class="muted">Sicher beherrscht: ${safe} von ${DATA.length} · gespielte Runden: ${store.rounds}</p>
+    <div class="row"><button class="btn" id="go">Los geht's</button></div>
+  </div>`;
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=e=>{store.mode=e.target.value;save();renderStart();});
+  $("#go").onclick=()=>{round={items:pickRound(),idx:0,res:[]};renderQ();};
+}
+
+function renderQ(){
+  const it=round.items[round.idx], tot=round.items.length;
+  $("#view-train").innerHTML=`
+  <div class="card">
+    <div class="muted">Satz ${round.idx+1} von ${tot}${it.type==="w"?" · Wort/Wendung":""}</div>
+    <div class="progress"><div style="width:${round.idx/tot*100}%"></div></div>
+    <div class="de">${esc(it.de)}</div>
+    <textarea id="ans" rows="2" placeholder="Englisch eingeben …" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+    <div class="row"><button class="btn" id="check">Prüfen</button><button class="btn sec" id="skip">Weiß ich nicht</button></div>
+    <div id="fb"></div>
+  </div>`;
+  const ta=$("#ans"); ta.focus();
+  ta.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};
+  $("#check").onclick=check; $("#skip").onclick=()=>{ta.value="";check(true);};
+}
+
+function check(skipped){
+  const it=round.items[round.idx], input=$("#ans").value;
+  if(!input.trim()&&!skipped){$("#ans").focus();return;}
+  const g=grade(it,input||"");
+  const r=rec(it.id); r.hist.push(g.status); if(r.hist.length>8) r.hist.shift();
+  g.ops.filter(o=>o.op==="sp"||o.op==="case").forEach(o=>{r.spellWords[o.e]=(r.spellWords[o.e]||0)+1;});
+  save();
+  round.res.push({it,input,g});
+  const titles={ok:"✅ Richtig!",spelling:"✏️ Fast richtig – Rechtschreibung / Zeichensetzung",wrong:"❌ Falsch"};
+  const show_=o=>{
+    if(o.op==="eq") return `<span class="tok t-ok">${esc(o.e)}</span>`;
+    if(o.op==="case"||o.op==="sp"||o.op==="punct") return `<span class="tok t-sp" title="du: ${esc(o.u)}">${esc(o.e)}</span>`;
+    if(o.op==="del") return `<span class="tok ${o.kind==="punct"?"t-sp":"t-miss"}">${esc(o.e)}</span>`;
+    if(o.op==="ins") return `<span class="tok t-extra">${esc(o.u)}</span>`;
+    return `<span class="tok t-extra">${esc(o.u)}</span> <span class="tok t-miss">${esc(o.e)}</span>`;
+  };
+  const tokens_=g.ops.map(o=>{const t=o.e!==undefined?o.e:o.u; return (isPunct(t)&&t!=="–"?"":" ")+show_(o);}).join("").trim();
+  const det=[];
+  const cs=g.ops.filter(o=>o.op==="case").map(o=>`<b>${esc(o.e)}</b> (du: ${esc(o.u)})`);
+  const sp=g.ops.filter(o=>o.op==="sp").map(o=>`<b>${esc(o.e)}</b> (du: ${esc(o.u)})`);
+  const pu=g.ops.filter(o=>o.op==="punct"||o.kind==="punct").map(o=>o.op==="punct"?`„${esc(o.e)}“ statt „${esc(o.u)}“`:o.op==="del"?`„${esc(o.e)}“ fehlt`:`„${esc(o.u)}“ zu viel`);
+  if(cs.length) det.push("Groß-/Kleinschreibung: "+cs.join(", "));
+  if(sp.length) det.push("Rechtschreibung: "+sp.join(", "));
+  if(pu.length) det.push("Satzzeichen: "+pu.join(", "));
+  $("#fb").innerHTML=`
+   <div class="fb ${g.status}">
+     <h3>${titles[g.status]}</h3>
+     <div class="muted">Lösung:</div>
+     <div class="sol">${esc(it.en)}</div>
+     ${g.status!=="ok"&&input.trim()?`<div class="muted" style="margin-top:8px">Vergleich mit deiner Eingabe:</div><div>${tokens_}</div>`:""}
+     ${det.length?`<div class="muted" style="margin-top:6px">${det.join("<br>")}</div>`:""}
+   </div>
+   <div class="row">
+     <button class="btn" id="next">${round.idx+1<round.items.length?"Weiter":"Ergebnis ansehen"}</button>
+     ${g.status!=="ok"&&input.trim()?`<button class="btn sec small" id="override">War doch richtig</button>`:""}
+   </div>`;
+  $("#check").disabled=true;$("#skip").disabled=true;$("#ans").readOnly=true;
+  const nb=$("#next"); nb.focus(); nb.onclick=next;
+  const ov=$("#override"); if(ov) ov.onclick=()=>{r.hist[r.hist.length-1]="ok"; round.res[round.res.length-1].g.status="ok"; save(); next();};
+  $("#ans").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();next();}};
+}
+function next(){ round.idx++; if(round.idx<round.items.length) renderQ(); else renderResult(); }
+
+function renderResult(){
+  store.rounds++; save();
+  const pts=round.res.reduce((s,x)=>s+POINTS[x.g.status],0);
+  const icon={ok:"✅",spelling:"✏️",wrong:"❌"};
+  $("#view-train").innerHTML=`
+  <div class="card">
+    <h2>Runde geschafft!</h2>
+    <p style="font-size:1.3rem;margin:4px 0"><b>${Math.round(pts*10)/10}</b> von 10 Punkten</p>
+    <p class="muted">✅ richtig = 1 · ✏️ fast richtig (Rechtschreibung/Zeichensetzung) = 0,5 · ❌ falsch = 0</p>
+    <div class="result-list">${round.res.map(x=>`<div class="item">${icon[x.g.status]} <span class="en">${esc(x.it.en)}</span><br><span class="muted">${esc(x.it.de)}${x.g.status!=="ok"?` · deine Antwort: „${esc(x.input||"—")}“`:""}</span></div>`).join("")}</div>
+    <div class="row"><button class="btn" id="again">Neue Runde</button><button class="btn sec" id="tostats">Statistik</button></div>
+  </div>`;
+  round=null;
+  $("#again").onclick=()=>{round={items:pickRound(),idx:0,res:[]};renderQ();};
+  $("#tostats").onclick=()=>show("stats");
+}
+
+function renderStats(){
+  const groups={vocab:[],spell:[],ok1:[],safe:[],new:[]};
+  DATA.forEach(d=>groups[itemStatus(d.id)].push(d));
+  const allSp={};
+  DATA.forEach(d=>{const sw=rec(d.id).spellWords;for(const w in sw) allSp[w]=(allSp[w]||0)+sw[w];});
+  const spTop=Object.entries(allSp).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const line=d=>{const h=rec(d.id).hist;const [t,c]=LABEL[itemStatus(d.id)];
+    const dots=h.slice(-5).map(x=>({ok:"🟢",spelling:"🟡",wrong:"🔴"}[x])).join("");
+    return `<div class="item"><span class="badge ${c}">${t}</span> ${dots}<div class="en">${esc(d.en)}</div><div class="muted">${esc(d.de)}</div></div>`;};
+  const sec=(title,arr,hint)=>arr.length?`<div class="card"><h2>${title} (${arr.length})</h2>${hint?`<p class="muted">${hint}</p>`:""}${arr.map(line).join("")}</div>`:"";
+  $("#view-stats").innerHTML=`
+   <div class="stats-grid">
+     <div class="stat"><b>${groups.safe.length}</b><span class="muted">sicher</span></div>
+     <div class="stat"><b>${groups.vocab.length+groups.spell.length}</b><span class="muted">noch üben</span></div>
+     <div class="stat"><b>${groups.new.length}</b><span class="muted">noch neu</span></div>
+   </div>
+   ${spTop.length?`<div class="card"><h2>Häufige Rechtschreibfehler</h2><p class="muted">Diese Wörter wurden schon öfter falsch geschrieben (auch Groß-/Kleinschreibung):</p>${spTop.map(([w,n])=>`<span class="badge b-sp" style="font-size:.85rem;margin:3px">${esc(w)} · ${n}×</span>`).join("")}</div>`:""}
+   ${sec("🔴 Vokabeln noch unsicher",groups.vocab,"Zuletzt fehlten Wörter oder die Wortwahl stimmte nicht.")}
+   ${sec("🟡 Rechtschreibung üben",groups.spell,"Die Wörter stimmten, aber Schreibweise, Groß-/Kleinschreibung oder Satzzeichen noch nicht ganz.")}
+   ${sec("Einmal richtig – noch nicht sicher",groups.ok1,"Erst wenn ein Satz zweimal hintereinander richtig war, gilt er als sicher.")}
+   ${sec("🟢 Sicher beherrscht",groups.safe)}
+   <div class="card"><p class="muted">Der Fortschritt wird in diesem Browser gespeichert.</p><button class="btn sec small" id="reset">Statistik zurücksetzen</button></div>`;
+  $("#reset").onclick=()=>{ if(confirm("Wirklich die ganze Statistik löschen?")){store.items={};store.rounds=0;save();renderStats();} };
+}
+
+function renderList(){
+  $("#view-list").innerHTML=`<div class="card"><h2>Alle Lernsätze (${DATA.length})</h2>
+   ${DATA.map(d=>`<div class="item"><div class="en">${esc(d.en)}</div><div class="muted">${esc(d.de)}${d.type==="w"?" · Wort/Wendung":""}</div></div>`).join("")}</div>`;
+}
+
+renderStart();
+</script>
+</body>
+</html>
