@@ -183,7 +183,7 @@ const DATA = [
  ["Ich komme auch aus Brighton.","I'm from Brighton too."],
  ["Mir gefällt das Bild.","I like the picture."],
  ["Ich finde Scout nett.","I think Scout is nice."]
-].map((d,i)=>({id:i, de:d[0], en:d[1], alts:[d[1]].concat(d[2]||[]), type:d[3]||"s"}));
+].map((d,i)=>({id:i, de:d[0], en:d[1], alts:[d[1]].concat(d[2]||[]), type:d[3]||"s"})).filter(d=>d.type==="s");
 
 /* ---------- Speicher ---------- */
 const KEY="englishTrainer5_v1";
@@ -264,7 +264,7 @@ const POINTS={ok:1,spelling:0.5,wrong:0};
 for(const k in store.items){store.items[k].hist=store.items[k].hist.map(x=>x==="almost"?"wrong":x);}
 
 /* ---------- Auswahl von 10 Sätzen ---------- */
-function pool(){return DATA.filter(d=>store.mode==="all"||(store.mode==="s"?d.type==="s":d.type==="w"));}
+function pool(){return DATA;}
 function weight(d){
   const h=rec(d.id).hist; if(!h.length) return 3;
   const last=h.slice(-3); const avg=last.reduce((s,x)=>s+POINTS[x],0)/last.length;
@@ -305,18 +305,14 @@ $("#nav-stats").onclick=()=>show("stats");
 $("#nav-list").onclick=()=>show("list");
 
 function renderStart(){
-  const n=pool().length, safe=DATA.filter(d=>itemStatus(d.id)==="safe").length;
+  const safe=DATA.filter(d=>itemStatus(d.id)==="safe").length;
   $("#view-train").innerHTML=`
   <div class="card">
     <h2>Neue Runde mit 10 Sätzen</h2>
     <p class="muted">Du siehst einen deutschen Satz und schreibst die englische Übersetzung. Achte auf Groß-/Kleinschreibung und Satzzeichen – sie zählen mit. Kurzformen wie <i>don't</i> / <i>do not</i> sind beide richtig. Sätze, die du noch nicht sicher kannst, kommen öfter dran.</p>
-    <label class="opt"><input type="radio" name="mode" value="all" ${store.mode==="all"?"checked":""}> Sätze und Wörter (${DATA.length})</label>
-    <label class="opt"><input type="radio" name="mode" value="s" ${store.mode==="s"?"checked":""}> nur Sätze (${DATA.filter(d=>d.type==="s").length})</label>
-    <label class="opt"><input type="radio" name="mode" value="w" ${store.mode==="w"?"checked":""}> nur Wörter & Wendungen (${DATA.filter(d=>d.type==="w").length})</label>
     <p class="muted">Sicher beherrscht: ${safe} von ${DATA.length} · gespielte Runden: ${store.rounds}</p>
     <div class="row"><button class="btn" id="go">Los geht's</button></div>
   </div>`;
-  document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=e=>{store.mode=e.target.value;save();renderStart();});
   $("#go").onclick=()=>{round={items:pickRound(),idx:0,res:[]};renderQ();};
 }
 
@@ -324,7 +320,7 @@ function renderQ(){
   const it=round.items[round.idx], tot=round.items.length;
   $("#view-train").innerHTML=`
   <div class="card">
-    <div class="muted">Satz ${round.idx+1} von ${tot}${it.type==="w"?" · Wort/Wendung":""}</div>
+    <div class="muted" style="display:flex;justify-content:space-between;align-items:center">Satz ${round.idx+1} von ${tot}<button class="btn sec small" id="abort">Übung abbrechen</button></div>
     <div class="progress"><div style="width:${round.idx/tot*100}%"></div></div>
     <div class="de">${esc(it.de)}</div>
     <textarea id="ans" rows="2" placeholder="Englisch eingeben …" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
@@ -333,6 +329,7 @@ function renderQ(){
   </div>`;
   const ta=$("#ans"); ta.focus();
   ta.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};
+  $("#abort").onclick=abortRound;
   $("#check").onclick=check; $("#skip").onclick=()=>{ta.value="";check(true);};
 }
 
@@ -377,16 +374,22 @@ function check(skipped){
   const ov=$("#override"); if(ov) ov.onclick=()=>{r.hist[r.hist.length-1]="ok"; round.res[round.res.length-1].g.status="ok"; save(); next();};
   $("#ans").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();next();}};
 }
+function abortRound(){
+  if(!confirm("Übung wirklich abbrechen? Bereits beantwortete Sätze zählen in der Statistik.")) return;
+  if(!round.res.length){ round=null; renderStart(); return; }
+  renderResult(true);
+}
 function next(){ round.idx++; if(round.idx<round.items.length) renderQ(); else renderResult(); }
 
-function renderResult(){
+function renderResult(aborted){
   store.rounds++; save();
   const pts=round.res.reduce((s,x)=>s+POINTS[x.g.status],0);
   const icon={ok:"✅",spelling:"✏️",wrong:"❌"};
   $("#view-train").innerHTML=`
   <div class="card">
-    <h2>Runde geschafft!</h2>
-    <p style="font-size:1.3rem;margin:4px 0"><b>${Math.round(pts*10)/10}</b> von 10 Punkten</p>
+    <h2>${aborted?`Übung abgebrochen – ${round.res.length} von ${round.items.length} Sätzen bearbeitet`:"Runde geschafft!"}</h2>
+    <p style="font-size:1.3rem;margin:4px 0"><b>${Math.round(pts*10)/10}</b> von ${round.res.length} Punkten</p>
+    ${aborted?'<p class="muted">Die bearbeiteten Sätze sind in die Statistik eingegangen.</p>':""}
     <p class="muted">✅ richtig = 1 · ✏️ fast richtig (Rechtschreibung/Zeichensetzung) = 0,5 · ❌ falsch = 0</p>
     <div class="result-list">${round.res.map(x=>`<div class="item">${icon[x.g.status]} <span class="en">${esc(x.it.en)}</span><br><span class="muted">${esc(x.it.de)}${x.g.status!=="ok"?` · deine Antwort: „${esc(x.input||"—")}“`:""}</span></div>`).join("")}</div>
     <div class="row"><button class="btn" id="again">Neue Runde</button><button class="btn sec" id="tostats">Statistik</button></div>
@@ -423,7 +426,7 @@ function renderStats(){
 
 function renderList(){
   $("#view-list").innerHTML=`<div class="card"><h2>Alle Lernsätze (${DATA.length})</h2>
-   ${DATA.map(d=>`<div class="item"><div class="en">${esc(d.en)}</div><div class="muted">${esc(d.de)}${d.type==="w"?" · Wort/Wendung":""}</div></div>`).join("")}</div>`;
+   ${DATA.map(d=>`<div class="item"><div class="en">${esc(d.en)}</div><div class="muted">${esc(d.de)}</div></div>`).join("")}</div>`;
 }
 
 renderStart();
