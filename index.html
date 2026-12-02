@@ -328,7 +328,7 @@ $("#nav-list").onclick=()=>show("list");
 
 function renderStart(){
   const safe=DATA.filter(d=>itemStatus(d.id)==="safe").length;
-  const pl=pageList();
+  const pl=pageList().reverse(); // im Auswahlmenü: höchste Seite zuerst
   const sel=selPages||pl.map(p=>p.k);
   const n=pool().length;
   const weak=k=>DATA.filter(d=>pageKey(d)===k&&["vocab","spell"].includes(itemStatus(d.id))).length;
